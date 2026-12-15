@@ -13,13 +13,26 @@ in `README.md`.
   marker interfaces and a catalog zip with a `catalog` classifier.
 - `samples/config/` — scheme 1: direct generation from configured SVG folders.
 - `samples/annotation/` — scheme 2: generation from `@UseXIcons` and compile-only
-  packs.
+  packs. Both samples contain per-framework subprojects: `compose`, `compencil`,
+  `imgui`, `swing` and `jfx`.
 - `buildSrc/` — repository build logic: `syncIconSources` and
   `syncIntellijIcons` tasks.
 - `gradle/libs.versions.toml` — versions and catalog aliases.
 
-Both sample modules are Kotlin/JVM 25 projects and demonstrate all five
-frameworks: Compose, Compencil, ImGui, Swing and JavaFX.
+Each framework is a separate Gradle subproject so framework-specific targets
+and compiler plugins do not constrain each other:
+
+- `compose` — Kotlin Multiplatform for JVM, JS, WasmJS, iOS arm64/simulator and
+  macOS arm64.
+- `compencil` — Kotlin Multiplatform for JVM, JS, WasmJS and supported iOS,
+  macOS, tvOS, watchOS, Linux, Windows and Android Native targets.
+- `imgui` — Kotlin Multiplatform for JVM, WasmJS and supported native targets
+  (no JS target).
+- `swing`, `jfx` — JVM previews using their corresponding primitives.
+
+The annotation modules keep `AppIcons` in each framework subproject so the
+compile-only packs and `@UseXIcons` generator run in the same target context as
+their consumer. JavaFX dependencies are added only to the `jfx` subprojects.
 
 ## Requirements
 
@@ -33,31 +46,47 @@ frameworks: Compose, Compencil, ImGui, Swing and JavaFX.
 
 ```bash
 ./gradlew help
-./gradlew :samples:config:classes
-./gradlew :samples:annotation:classes
+./gradlew :samples:config:compose:jvmMainClasses
+./gradlew :samples:annotation:compose:jvmMainClasses
+./gradlew :samples:config:compose:compileKotlinJs \
+    :samples:config:compose:compileKotlinWasmJs \
+    :samples:config:compose:compileKotlinIosArm64 \
+    :samples:config:compose:compileKotlinMacosArm64
 
-./gradlew :samples:config:runCompose
-./gradlew :samples:config:runSwing
-./gradlew :samples:config:runJfx
-./gradlew :samples:config:runImgui
-./gradlew :samples:config:runCompencil
+./gradlew :samples:config:compose:jvmRun
+./gradlew :samples:config:swing:jvmRun
+./gradlew :samples:config:jfx:jvmRun
+./gradlew :samples:config:imgui:jvmRun
+./gradlew :samples:config:compencil:jvmRun
 
-./gradlew :samples:annotation:runCompose
-./gradlew :samples:annotation:runSwing
-./gradlew :samples:annotation:runJfx
-./gradlew :samples:annotation:runImgui
-./gradlew :samples:annotation:runCompencil
+./gradlew :samples:annotation:compose:jvmRun
+./gradlew :samples:annotation:swing:jvmRun
+./gradlew :samples:annotation:jfx:jvmRun
+./gradlew :samples:annotation:imgui:jvmRun
+./gradlew :samples:annotation:compencil:jvmRun
 ```
 
 The ImGui sample accepts a frame limit for smoke tests:
 
 ```bash
-./gradlew :samples:config:runImgui --args="--frames 2"
+./gradlew :samples:config:imgui:jvmRun --args="--frames 2"
 ```
 
 The samples use JDK 25 toolchains. Compose/Swing/JavaFX/ImGui/Compencil are all
-compiled with their corresponding plugins; ImGui and Compencil run tasks add
+compiled with their corresponding plugins. The Compose macOS target is enabled
+through `org.jetbrains.compose.experimental.macos.enabled` in
+`gradle.properties`; ImGui and Compencil run tasks add
 `--enable-native-access=ALL-UNNAMED` and `-XstartOnFirstThread` on macOS.
+Every module exposes `jvmRun`; KMP framework modules also expose `nativeRun`,
+which runs the linked macOS arm64 executable. Parent aliases such as
+`:samples:config:runCompose` delegate to the framework subproject's `jvmRun`
+task. Non-JVM targets remain compile-only except the macOS native preview:
+
+```bash
+./gradlew :samples:config:compose:nativeRun
+./gradlew :samples:annotation:imgui:nativeRun
+``` Kotlin marks `macosX64`, `tvosX64` and `watchosX64` as
+deprecated targets, but they remain configured to cover published variants.
 
 ## Generation internals
 

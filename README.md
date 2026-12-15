@@ -300,12 +300,15 @@ are common sources; verify each pack's license before shipping.
 ## Examples
 
 The `samples/` directory contains `config` (SVG folders) and `annotation`
-(`@UseXIcons`) examples for all five frameworks. For example:
+(`@UseXIcons`) examples for all five frameworks. Each framework is a separate
+subproject: Compose, Compencil and ImGui are Kotlin Multiplatform and target
+the platforms their artifacts support; Swing and JavaFX previews are JVM-only.
 
 ```bash
-./gradlew :samples:config:runCompose
-./gradlew :samples:annotation:runCompose
+./gradlew :samples:config:compose:jvmRun
+./gradlew :samples:annotation:imgui:jvmRun
 ```
 
-Use `runSwing`, `runJfx`, `runImgui` or `runCompencil` for the other framework
-previews.
+Use the `swing`, `jfx`, `imgui` or `compencil` subproject's `jvmRun` task for
+the other JVM previews, or `nativeRun` for the macOS native preview of a KMP
+framework module.

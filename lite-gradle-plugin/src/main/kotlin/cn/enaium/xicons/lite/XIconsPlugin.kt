@@ -14,7 +14,6 @@ import org.gradle.api.Plugin
 import org.gradle.api.Project
 import org.gradle.api.artifacts.ExternalModuleDependency
 import org.gradle.api.artifacts.ProjectDependency
-import org.gradle.api.plugins.JavaPluginExtension
 import org.gradle.api.publish.PublishingExtension
 import org.gradle.api.publish.maven.MavenPublication
 import org.gradle.api.tasks.TaskProvider
@@ -35,10 +34,12 @@ class XIconsPlugin : Plugin<Project> {
         }
 
         project.configureJavaFramework(
-            extension.swingConfig, GenerateSwingIconsTask::class.java, jfx = false, outputDirectory = "swing"
+            extension.swingConfig, GenerateSwingIconsTask::class.java, jfx = false, outputDirectory = "swing",
+            kotlinTarget,
         )
         project.configureJavaFramework(
-            extension.jfxConfig, GenerateJfxIconsTask::class.java, jfx = true, outputDirectory = "jfx"
+            extension.jfxConfig, GenerateJfxIconsTask::class.java, jfx = true, outputDirectory = "jfx",
+            kotlinTarget,
         )
         project.configureKotlinFramework(
             extension.composeConfig, GenerateComposeIconsTask::class.java, "compose", kotlinTarget
@@ -93,6 +94,7 @@ class XIconsPlugin : Plugin<Project> {
         taskType: Class<T>,
         jfx: Boolean,
         outputDirectory: String,
+        kotlinTarget: KotlinSourceTarget,
     ) {
         framework.libraries.configureEach {
             val libraryName = name
@@ -108,13 +110,7 @@ class XIconsPlugin : Plugin<Project> {
                 outputDir.set(layout.buildDirectory.dir("generated/xicons/$outputDirectory/$libraryName"))
             }
 
-            pluginManager.withPlugin("java") {
-                val sourceSet = extensions
-                    .getByType(JavaPluginExtension::class.java)
-                    .sourceSets
-                    .getByName("main")
-                sourceSet.java.srcDir(task.flatMap { it.outputDir })
-            }
+            kotlinTarget.attachJava(task.flatMap { it.outputDir })
 
             tasks.configureEach {
                 if (name.startsWith("compile")) {
@@ -149,7 +145,13 @@ class XIconsPlugin : Plugin<Project> {
                 framework.set(frameworkName)
                 outputDir.set(layout.buildDirectory.dir("generated/xicons/annotated/$frameworkName"))
             }
-            kotlinTarget.attach(task, task.flatMap { it.outputDir.dir("kotlin") })
+            val generatedSources = task.flatMap { it.outputDir.dir("kotlin") }
+            val jvmOnly = frameworkName == "swing" || frameworkName == "jfx"
+            if (jvmOnly) {
+                kotlinTarget.attachJvm(generatedSources)
+            } else {
+                kotlinTarget.attach(generatedSources)
+            }
             tasks.configureEach {
                 if (name.startsWith("compile") || name.contains("SourcesJar", ignoreCase = true)) {
                     dependsOn(task)
@@ -255,7 +257,7 @@ class XIconsPlugin : Plugin<Project> {
         }
         pack.task = task
         pack.catalogFile = task.flatMap { it.catalogZip }
-        kotlinTarget.attach(task, task.flatMap { it.interfaceDir })
+        kotlinTarget.attach(task.flatMap { it.interfaceDir })
         tasks.configureEach {
             if (name.startsWith("compile") || name.contains("SourcesJar", ignoreCase = true)) {
                 dependsOn(task)
@@ -292,7 +294,7 @@ class XIconsPlugin : Plugin<Project> {
                 outputDir.set(layout.buildDirectory.dir("generated/xicons/$outputDirectory/$libraryName"))
             }
 
-            kotlinTarget.attach(task, task.flatMap { it.outputDir })
+            kotlinTarget.attach(task.flatMap { it.outputDir })
 
             tasks.configureEach {
                 if (name.startsWith("compile")) {

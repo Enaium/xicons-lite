@@ -72,19 +72,22 @@ internal fun Project.validateXIconsExtension(
                 )
             }
             if ((selected.contains("swing") || selected.contains("jfx")) &&
-                kotlinTarget.sourceSetNameOrNull != "main"
+                !kotlinTarget.hasJvmTarget()
             ) {
                 throw GradleException(
-                    "xicons.useXIcons.swing()/jfx() requires a Kotlin JVM/Android project (source set 'main')."
+                    "xicons.useXIcons.swing()/jfx() requires a Kotlin project with a JVM target."
                 )
             }
         }
 
         val javaFrameworks = active.filter { it.id == "swing" || it.id == "jfx" }
-        if (javaFrameworks.isNotEmpty() && !plugins.hasPlugin("java")) {
+        if (javaFrameworks.isNotEmpty() &&
+            !kotlinTarget.hasJvmTarget() &&
+            !plugins.hasPlugin("java")
+        ) {
             throw GradleException(
-                "Swing/JavaFX xicons generation requires the Java plugin " +
-                    "(or a plugin that applies it, such as Kotlin JVM)."
+                "Swing/JavaFX xicons generation requires a Kotlin project with a JVM target " +
+                    "(or the Java plugin)."
             )
         }
 

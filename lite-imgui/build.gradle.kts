@@ -18,6 +18,10 @@ kotlin {
         }
     }
 
+    wasmJs {
+        browser()
+    }
+
     macosArm64()
     macosX64()
 
