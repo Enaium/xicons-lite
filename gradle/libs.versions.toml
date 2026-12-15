@@ -1,0 +1,46 @@
+[versions]
+kotlin = "2.4.21"
+compose = "1.12.2"
+material3 = "1.9.0"
+compencil = "0.1.1"
+javafx = "27.0.1"
+javafx-plugin = "0.1.0"
+imgui = "1.0.17-fixed.1.93.0"
+sdl = "1.0.14-fixed.3.4.18"
+kotlinpoet = "2.4.0"
+gson = "2.15.0"
+xicons = "1.0.0"
+maven = "0.37.0"
+plugin-publish = "2.2.1"
+
+[libraries]
+kotlinpoet = { module = "com.squareup:kotlinpoet-jvm", version.ref = "kotlinpoet" }
+gson = { module = "com.google.code.gson:gson", version.ref = "gson" }
+maven-publish-plugin = { module = "com.vanniktech.maven.publish:com.vanniktech.maven.publish.gradle.plugin", version.ref = "maven" }
+kotlin-gradle-plugin = { module = "org.jetbrains.kotlin:kotlin-gradle-plugin", version.ref = "kotlin" }
+imgui-kmp = { module = "cn.enaium.imgui:imgui-kmp", version.ref = "imgui" }
+sdl-kmp = { module = "cn.enaium.sdl:sdl-kmp", version.ref = "sdl" }
+compose-runtime = { module = "org.jetbrains.compose.runtime:runtime", version.ref = "compose" }
+compose-foundation = { module = "org.jetbrains.compose.foundation:foundation", version.ref = "compose" }
+compose-ui = { module = "org.jetbrains.compose.ui:ui", version.ref = "compose" }
+compose-material3 = { module = "org.jetbrains.compose.material3:material3", version.ref = "material3" }
+compencil-runtime = { module = "cn.enaium.compencil:runtime", version.ref = "compencil" }
+compencil-ui = { module = "cn.enaium.compencil:ui", version.ref = "compencil" }
+compencil-graphics = { module = "cn.enaium.compencil:graphics", version.ref = "compencil" }
+compencil-foundation = { module = "cn.enaium.compencil:foundation", version.ref = "compencil" }
+compencil-material3 = { module = "cn.enaium.compencil:material3", version.ref = "compencil" }
+compencil-platform-sdl = { module = "cn.enaium.compencil:platform-sdl", version.ref = "compencil" }
+compencil-thorvg = { module = "cn.enaium.compencil:thorvg", version.ref = "compencil" }
+javafx-base = { module = "org.openjfx:javafx-base", version.ref = "javafx" }
+javafx-graphics = { module = "org.openjfx:javafx-graphics", version.ref = "javafx" }
+javafx-controls = { module = "org.openjfx:javafx-controls", version.ref = "javafx" }
+
+[plugins]
+kotlin-multiplatform = { id = "org.jetbrains.kotlin.multiplatform", version.ref = "kotlin" }
+kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+compose = { id = "org.jetbrains.compose", version.ref = "compose" }
+compencil = { id = "cn.enaium.compencil.compiler", version.ref = "compencil" }
+javafx = { id = "org.openjfx.javafxplugin", version.ref = "javafx-plugin" }
+xicons = { id = "cn.enaium.xicons", version.ref = "xicons" }
+maven-publish = { id = "com.vanniktech.maven.publish", version.ref = "maven" }
+gradle-plugin-publish = { id = "com.gradle.plugin-publish", version.ref = "plugin-publish" }
