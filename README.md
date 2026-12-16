@@ -5,7 +5,7 @@ build time. Runtime artifacts contain only the primitives generated code needs;
 no icon data is bundled.
 
 - Plugin ID: `cn.enaium.xicons`
-- Version: `1.0.0`
+- Version: `1.0.1`
 
 ## Requirements
 
@@ -21,26 +21,27 @@ no icon data is bundled.
 
 | Usage | Artifact |
 | --- | --- |
-| Swing | `cn.enaium.xicons:lite-swing:1.0.0` |
-| JavaFX | `cn.enaium.xicons:lite-jfx:1.0.0` |
-| ImGui KMP | `cn.enaium.xicons:lite-imgui:1.0.0` |
-| `@UseXIcons` runtime | `cn.enaium.xicons:lite-core:1.0.0` |
+| Swing | `cn.enaium.xicons:lite-swing:1.0.1` |
+| JavaFX | `cn.enaium.xicons:lite-jfx:1.0.1` |
+| ImGui KMP | `cn.enaium.xicons:lite-imgui:1.0.1` |
+| `@UseXIcons` runtime | `cn.enaium.xicons:lite-core:1.0.1` |
 | Compose / Compencil | No XIcons runtime dependency |
-| Compile-only icon packs | `cn.enaium.xicons:lite-icons-<set>:1.0.0` |
+| Compile-only icon packs | `cn.enaium.xicons:lite-icons-<set>:1.0.1` |
 
-Available icon pack sets: `antd`, `carbon`, `fa`, `fluent`, `ionicons4`,
-`ionicons5`, `material`, `tabler`, `remix`, `intellij`.
+Available icon pack sets: `antd`, `carbon`, `fa`, `fluent`, `heroicons`,
+`hugeicons`, `ionicons4`, `ionicons5`, `lucide`, `material`, `phosphor`,
+`remix`, `tabler`, `intellij`.
 
 ## Swing
 
 ```kotlin
 plugins {
     java
-    id("cn.enaium.xicons") version "1.0.0"
+    id("cn.enaium.xicons") version "1.0.1"
 }
 
 dependencies {
-    implementation("cn.enaium.xicons:lite-swing:1.0.0")
+    implementation("cn.enaium.xicons:lite-swing:1.0.1")
 }
 
 xicons {
@@ -71,7 +72,7 @@ color.
 plugins {
     java
     id("org.openjfx.javafxplugin") version "0.1.0"
-    id("cn.enaium.xicons") version "1.0.0"
+    id("cn.enaium.xicons") version "1.0.1"
 }
 
 javafx {
@@ -80,7 +81,7 @@ javafx {
 }
 
 dependencies {
-    implementation("cn.enaium.xicons:lite-jfx:1.0.0")
+    implementation("cn.enaium.xicons:lite-jfx:1.0.1")
 }
 
 xicons {
@@ -108,7 +109,7 @@ plugins {
     kotlin("multiplatform") version "2.4.21"
     id("org.jetbrains.compose") version "1.12.2"
     id("org.jetbrains.kotlin.plugin.compose") version "2.4.21"
-    id("cn.enaium.xicons") version "1.0.0"
+    id("cn.enaium.xicons") version "1.0.1"
 }
 
 dependencies {
@@ -144,7 +145,7 @@ No XIcons runtime dependency is required; only Compose itself.
 ```kotlin
 plugins {
     kotlin("multiplatform") version "2.4.21"
-    id("cn.enaium.xicons") version "1.0.0"
+    id("cn.enaium.xicons") version "1.0.1"
 }
 
 kotlin {
@@ -152,7 +153,7 @@ kotlin {
     jvm()
     sourceSets {
         commonMain.dependencies {
-            implementation("cn.enaium.xicons:lite-imgui:1.0.0")
+            implementation("cn.enaium.xicons:lite-imgui:1.0.1")
         }
     }
 }
@@ -188,7 +189,7 @@ frame and draw list.
 plugins {
     kotlin("multiplatform") version "2.4.21"
     id("cn.enaium.compencil.compiler") version "0.1.1"
-    id("cn.enaium.xicons") version "1.0.0"
+    id("cn.enaium.xicons") version "1.0.1"
 }
 
 kotlin {
@@ -234,12 +235,12 @@ the pack as `compileOnly`; pack interfaces are not present at runtime.
 ```kotlin
 plugins {
     kotlin("multiplatform") version "2.4.21"
-    id("cn.enaium.xicons") version "1.0.0"
+    id("cn.enaium.xicons") version "1.0.1"
 }
 
 dependencies {
-    implementation("cn.enaium.xicons:lite-core:1.0.0")
-    compileOnly("cn.enaium.xicons:lite-icons-fluent:1.0.0")
+    implementation("cn.enaium.xicons:lite-core:1.0.1")
+    compileOnly("cn.enaium.xicons:lite-icons-fluent:1.0.1")
 }
 
 xicons {
@@ -293,8 +294,9 @@ val icon = AppIcons.Add24Regular
 ## Icon sources
 
 XIcons Lite does not download or bundle icons. Add the SVG files you want to your
-project and point the generator or pack at them. The `@sicons` npm packages and
-the [JetBrains IntelliJ icon gallery](https://intellij-icons.jetbrains.design)
+project and point the generator or pack at them. The `@sicons` npm packages, `remixicon`, `@phosphor-icons/core`,
+`@hugeicons/static`, `lucide-static`, `heroicons` and the
+[JetBrains IntelliJ icon gallery](https://intellij-icons.jetbrains.design)
 are common sources; verify each pack's license before shipping.
 
 ## Examples

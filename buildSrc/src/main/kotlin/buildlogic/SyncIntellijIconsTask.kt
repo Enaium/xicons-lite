@@ -44,15 +44,23 @@ abstract class SyncIntellijIconsTask : DefaultTask() {
         val sets = loadSets(base)
         val jobs = ArrayList<Pair<String, File>>()
         val usedNames = HashMap<String, String>()
+        val expectedFiles = HashSet<File>()
 
-        fun uniqueName(candidate: String, source: String): String {
+        fun uniqueName(candidate: String, source: String, dark: Boolean): String {
             var name = candidate
             var index = 2
-            while (usedNames.putIfAbsent(name, source) != null) {
+            while (true) {
+                val outputs = buildList {
+                    add(name)
+                    if (dark) add("${name}Dark")
+                }
+                if (outputs.none { it in usedNames }) {
+                    outputs.forEach { usedNames[it] = source }
+                    return name
+                }
                 name = candidate + index
                 index++
             }
-            return name
         }
 
         for (entry in sets) {
@@ -68,12 +76,17 @@ abstract class SyncIntellijIconsTask : DefaultTask() {
                 val baseName = uniqueName(
                     prefix + flatName(section, name),
                     "$setName/$section/$name",
+                    dark,
                 )
                 if (!dark || variants > 1) {
-                    jobs.add(url(base, setName, section, name, "") to File(outputRoot, "$baseName.svg"))
+                    val file = File(outputRoot, "$baseName.svg")
+                    expectedFiles.add(file)
+                    jobs.add(url(base, setName, section, name, "") to file)
                 }
                 if (dark) {
-                    jobs.add(url(base, setName, section, name, "_dark") to File(outputRoot, "${baseName}Dark.svg"))
+                    val file = File(outputRoot, "${baseName}Dark.svg")
+                    expectedFiles.add(file)
+                    jobs.add(url(base, setName, section, name, "_dark") to file)
                 }
             }
         }
@@ -105,9 +118,6 @@ abstract class SyncIntellijIconsTask : DefaultTask() {
             pool.awaitTermination(30, TimeUnit.MINUTES)
         }
 
-        val downloaded = outputRoot.listFiles { file -> file.extension.equals("svg", ignoreCase = true) }
-            ?.size ?: 0
-        logger.lifecycle("IntelliJ icons ready: $downloaded files in ${outputRoot.path}")
         val unexpected = failed.filterNot { it.startsWith("404") }
         if (unexpected.isNotEmpty()) {
             throw GradleException(
@@ -115,6 +125,13 @@ abstract class SyncIntellijIconsTask : DefaultTask() {
                     unexpected.joinToString("\n")
             )
         }
+        outputRoot.listFiles { file ->
+            file.isFile && file.extension.equals("svg", ignoreCase = true) && file !in expectedFiles
+        }?.forEach { it.delete() }
+
+        val downloaded = outputRoot.listFiles { file -> file.extension.equals("svg", ignoreCase = true) }
+            ?.size ?: 0
+        logger.lifecycle("IntelliJ icons ready: $downloaded files in ${outputRoot.path}")
         failed.forEach { logger.info("skipped unpublished icon: $it") }
     }
 

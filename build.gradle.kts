@@ -22,12 +22,19 @@ val iconPackVersions = mapOf(
 
 tasks.register<SyncIconSourcesTask>("syncIconSources") {
     group = "xicons"
-    description = "Downloads the @sicons and Remix SVG packages into build/icon-sources."
+    description = "Downloads the upstream SVG icon packages into build/icon-sources."
     packages.set(iconPackVersions.keys.toList())
     packageVersions.set(iconPackVersions)
     remixVersion.set("4.9.1")
+    extraPackages.set(mapOf(
+        "phosphor" to "@phosphor-icons/core@2.1.1",
+        "hugeicons" to "@hugeicons/static@0.1.5",
+        "lucide" to "lucide-static@1.93.0",
+        "heroicons" to "heroicons@2.2.0",
+    ))
     outputDir.set(layout.buildDirectory.dir("icon-sources"))
     cacheDir.set(layout.buildDirectory.dir("icon-cache"))
+    extraCacheDir.set(layout.buildDirectory.dir("icon-cache-extra"))
 }
 
 tasks.register<SyncIntellijIconsTask>("syncIntellijIcons") {
@@ -45,7 +52,7 @@ tasks.register("syncAllIconSources") {
 
 allprojects {
     group = "cn.enaium.xicons"
-    version = "1.0.0"
+    version = "1.0.1"
 }
 
 subprojects {
@@ -81,7 +88,7 @@ subprojects {
             pom {
                 name.set(pomName)
                 description.set(pomDescription)
-                url.set("https://github.com/Enaium/xicons")
+                url.set("https://github.com/Enaium/xicons-lite")
                 licenses {
                     license {
                         name.set("MIT")
@@ -95,9 +102,9 @@ subprojects {
                     }
                 }
                 scm {
-                    connection.set("scm:git:git://github.com/Enaium/xicons.git")
-                    developerConnection.set("scm:git:ssh://github.com/Enaium/xicons.git")
-                    url.set("https://github.com/Enaium/xicons")
+                    connection.set("scm:git:git://github.com/Enaium/xicons-lite.git")
+                    developerConnection.set("scm:git:ssh://github.com/Enaium/xicons-lite.git")
+                    url.set("https://github.com/Enaium/xicons-lite")
                 }
             }
         }

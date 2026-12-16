@@ -9,14 +9,14 @@ in `README.md`.
 - `lite-core/` — `XIcon` marker and `@UseXIcons` annotation (KMP).
 - `lite-swing/`, `lite-jfx/` — Swing/JavaFX `PathIcon` primitives.
 - `lite-imgui/` — ImGui KMP `Icon`/`IconData`/`IconMesh` primitives.
-- `icon-packs/lite-icons-*` — ten compile-only icon pack modules. Each generates
-  marker interfaces and a catalog zip with a `catalog` classifier.
+- `icon-packs/lite-icons-*` — fourteen compile-only icon pack modules. Each
+  generates marker interfaces and a catalog zip with a `catalog` classifier.
 - `samples/config/` — scheme 1: direct generation from configured SVG folders.
 - `samples/annotation/` — scheme 2: generation from `@UseXIcons` and compile-only
   packs. Both samples contain per-framework subprojects: `compose`, `compencil`,
   `imgui`, `swing` and `jfx`.
-- `buildSrc/` — repository build logic: `syncIconSources` and
-  `syncIntellijIcons` tasks.
+- `buildSrc/` — repository build logic: `syncIconSources` (the `@sicons`,
+  Remix and extra npm packs) and `syncIntellijIcons` tasks.
 - `gradle/libs.versions.toml` — versions and catalog aliases.
 
 Each framework is a separate Gradle subproject so framework-specific targets
@@ -134,9 +134,10 @@ All demo icon SVGs are generated under `build/` and are not tracked by git.
 ./gradlew syncAllIconSources
 ```
 
-- `syncIconSources` installs pinned `@sicons` packages and `remixicon` with bun,
-  then copies SVGs to `build/icon-sources/<pack>/`. Remix is flattened to
-  PascalCase names.
+- `syncIconSources` installs pinned `@sicons`, `remixicon`, Phosphor, Hugeicons,
+  Lucide and Heroicons packages with bun, then copies SVGs to
+  `build/icon-sources/<pack>/`. Remix and the extra packs are flattened to
+  PascalCase names; Phosphor styles and Heroicons sizes get style suffixes.
 - `syncIntellijIcons` downloads the JetBrains gallery to
   `build/intellij-icons/` as one flat set. Lite intentionally keeps IntelliJ in
   a single pack instead of letter-group modules.

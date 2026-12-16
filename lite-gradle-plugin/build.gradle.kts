@@ -9,7 +9,7 @@ plugins {
 }
 
 group = "cn.enaium.xicons"
-version = "1.0.0"
+version = "1.0.1"
 
 repositories {
     mavenCentral()
@@ -37,8 +37,8 @@ dependencies {
 }
 
 gradlePlugin {
-    website.set("https://github.com/Enaium/xicons")
-    vcsUrl.set("https://github.com/Enaium/xicons.git")
+    website.set("https://github.com/Enaium/xicons-lite")
+    vcsUrl.set("https://github.com/Enaium/xicons-lite.git")
     plugins {
         create("xicons") {
             id = "cn.enaium.xicons"
@@ -61,7 +61,7 @@ mavenPublishing {
     pom {
         name.set("XIcons Lite Gradle plugin")
         description.set("Generates icon sources from SVG files at build time.")
-        url.set("https://github.com/Enaium/xicons")
+        url.set("https://github.com/Enaium/xicons-lite")
         licenses {
             license {
                 name.set("MIT")
@@ -75,9 +75,9 @@ mavenPublishing {
             }
         }
         scm {
-            connection.set("scm:git:git://github.com/Enaium/xicons.git")
-            developerConnection.set("scm:git:ssh://github.com/Enaium/xicons.git")
-            url.set("https://github.com/Enaium/xicons")
+            connection.set("scm:git:git://github.com/Enaium/xicons-lite.git")
+            developerConnection.set("scm:git:ssh://github.com/Enaium/xicons-lite.git")
+            url.set("https://github.com/Enaium/xicons-lite")
         }
     }
 }

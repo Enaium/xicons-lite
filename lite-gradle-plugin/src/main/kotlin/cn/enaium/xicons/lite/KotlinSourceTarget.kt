@@ -33,16 +33,16 @@ internal class KotlinSourceTarget(private val project: Project) {
     val sourceSetNameOrNull: String?
         get() = defaultSourceSetName
 
-    /** Source set that can contain Java sources and JVM-only generated Kotlin. */
-    fun jvmSourceSetName(): String? = when (pluginId) {
+    /** Source sets that can contain Java sources and JVM-only generated Kotlin. */
+    fun jvmSourceSetNames(): Set<String> = when (pluginId) {
         "org.jetbrains.kotlin.multiplatform" -> {
             val kotlin = project.extensions.getByType(KotlinMultiplatformExtension::class.java)
             kotlin.targets
-                .find { it.platformType == KotlinPlatformType.jvm }
-                ?.let { "${it.name}Main" }
+                .filter { it.platformType == KotlinPlatformType.jvm }
+                .mapTo(linkedSetOf()) { "${it.name}Main" }
         }
-        null -> null
-        else -> "main"
+        null -> emptySet()
+        else -> setOf("main")
     }
 
     /** Whether the project has a JVM target that can consume Swing/JavaFX. */
@@ -80,7 +80,7 @@ internal class KotlinSourceTarget(private val project: Project) {
         project.pluginManager.withPlugin("java-base") {
             val sourceSets = project.extensions.getByType(SourceSetContainer::class.java)
             sourceSets.configureEach {
-                if (name == "main" || name == jvmSourceSetName()) {
+                if (name == "main" || name in jvmSourceSetNames()) {
                     java.srcDir(outputDir)
                 }
             }
@@ -101,7 +101,7 @@ internal class KotlinSourceTarget(private val project: Project) {
         project.pluginManager.withPlugin(id) {
             val kotlin = project.extensions.getByType(KotlinProjectExtension::class.java)
             kotlin.sourceSets.configureEach {
-                if (this.name == jvmSourceSetName()) {
+                if (this.name in jvmSourceSetNames()) {
                     this.kotlin.srcDir(outputDir)
                 }
             }

@@ -12,6 +12,7 @@ import org.gradle.api.tasks.Optional
 import org.gradle.api.tasks.OutputDirectory
 import org.gradle.api.tasks.TaskAction
 import java.io.File
+import java.util.Locale
 
 /**
  * Downloads the full `@sicons` SVG packages with bun and copies their SVG files
@@ -40,6 +41,13 @@ abstract class SyncIconSourcesTask : DefaultTask() {
     @get:Input
     abstract val remixVersion: Property<String>
 
+    /**
+     * Non-`@sicons` packages to install into the separate bun cache. Each key
+     * is the target pack directory and each value is the npm package spec.
+     */
+    @get:Input
+    abstract val extraPackages: MapProperty<String, String>
+
     /** Receives `<pack>/<icon>.svg` for every requested package. */
     @get:OutputDirectory
     abstract val outputDir: DirectoryProperty
@@ -48,12 +56,23 @@ abstract class SyncIconSourcesTask : DefaultTask() {
     @get:Internal
     abstract val cacheDir: DirectoryProperty
 
+    /** Separate bun cache for [extraPackages]. */
+    @get:Internal
+    abstract val extraCacheDir: DirectoryProperty
+
+    private data class ExtraPack(val pack: String, val spec: String) {
+        val name: String = spec.substringBeforeLast('@').takeIf { it.isNotEmpty() } ?: spec
+        val version: String = spec.substringAfterLast('@')
+        val dirName: String = name
+    }
+
     @TaskAction
     fun sync() {
         val packs = packages.get()
         val versions = packageVersions.get()
         val remix = remixVersion.orNull
-        if (packs.isEmpty() && remix == null) return
+        val extras = extraPackages.get().map { (pack, spec) -> ExtraPack(pack, spec) }
+        if (packs.isEmpty() && remix == null && extras.isEmpty()) return
         val missingVersions = packs.filter { versions[it].isNullOrBlank() }
         if (missingVersions.isNotEmpty()) {
             throw GradleException(
@@ -63,6 +82,8 @@ abstract class SyncIconSourcesTask : DefaultTask() {
 
         val cacheDir = this.cacheDir.get().asFile
         cacheDir.mkdirs()
+        val extraCacheDir = this.extraCacheDir.get().asFile
+        extraCacheDir.mkdirs()
         val scopeDir = File(cacheDir, "node_modules/@sicons")
         val installed = packs.all { pack ->
             packageVersion(File(scopeDir, "$pack/package.json")) == versions[pack]
@@ -70,6 +91,13 @@ abstract class SyncIconSourcesTask : DefaultTask() {
             packageVersion(File(cacheDir, "node_modules/remixicon/package.json")) == remix)
         if (!installed) {
             installWithBun(cacheDir, packs, versions, remix)
+        }
+
+        val extraInstalled = extras.all { extra ->
+            packageVersion(File(extraCacheDir, "node_modules/${extra.dirName}/package.json")) == extra.version
+        }
+        if (!extraInstalled) {
+            installSpecsWithBun(extraCacheDir, extras.map { it.spec })
         }
 
         val targetRoot = outputDir.get().asFile
@@ -92,7 +120,7 @@ abstract class SyncIconSourcesTask : DefaultTask() {
                 .forEach { svg ->
                     var name = svg.nameWithoutExtension
                     var suffix = 2
-                    while (!usedNames.add(name)) {
+                    while (!usedNames.add(name.lowercase(Locale.ROOT))) {
                         name = "${svg.nameWithoutExtension}${suffix++}"
                     }
                     svg.copyTo(File(target, "$name.svg"), overwrite = true)
@@ -101,6 +129,83 @@ abstract class SyncIconSourcesTask : DefaultTask() {
 
         if (remix != null) {
             syncRemixIcons(cacheDir, targetRoot)
+        }
+        extras.forEach { extra ->
+            syncExtraIcons(extra, extraCacheDir, targetRoot)
+        }
+    }
+
+    private fun syncExtraIcons(extra: ExtraPack, cacheDir: File, targetRoot: File) {
+        val packageDir = File(cacheDir, "node_modules/${extra.dirName}")
+        if (!packageDir.isDirectory) {
+            throw GradleException(
+                "Icon package '${extra.spec}' was not found in $packageDir after syncing."
+            )
+        }
+        val target = File(targetRoot, extra.pack)
+        target.mkdirs()
+        val usedNames = HashSet<String>(4096)
+
+        fun copySvg(svg: File, candidate: String) {
+            var name = candidate
+            if (name.firstOrNull()?.isDigit() == true) name = "Icon$name"
+            var unique = name
+            var index = 2
+            while (!usedNames.add(unique.lowercase(Locale.ROOT))) {
+                unique = "$name${index++}"
+            }
+            svg.copyTo(File(target, "$unique.svg"), overwrite = true)
+        }
+
+        when (extra.pack) {
+            "phosphor" -> {
+                val assets = File(packageDir, "assets")
+                if (!assets.isDirectory) {
+                    throw GradleException("Phosphor icon assets not found in $assets.")
+                }
+                PHOSPHOR_STYLES.forEach { style ->
+                    val styleDir = File(assets, style)
+                    if (!styleDir.isDirectory) {
+                        throw GradleException("Phosphor style directory not found: $styleDir.")
+                    }
+                    styleDir.listFiles { f -> f.isFile && f.extension.equals("svg", true) }
+                        ?.sortedBy { it.name }
+                        ?.forEach { svg ->
+                            val base = pascal(svg.nameWithoutExtension.removeSuffix("-${style}"))
+                            copySvg(svg, base + style.replaceFirstChar { it.uppercaseChar() })
+                        }
+                }
+            }
+            "hugeicons" -> {
+                val icons = File(packageDir, "icons")
+                if (!icons.isDirectory) {
+                    throw GradleException("Hugeicons icon directory not found: $icons.")
+                }
+                icons.listFiles { f -> f.isFile && f.extension.equals("svg", true) }
+                    ?.sortedBy { it.name }
+                    ?.forEach { svg -> copySvg(svg, pascal(svg.nameWithoutExtension)) }
+            }
+            "lucide" -> {
+                val icons = File(packageDir, "icons")
+                if (!icons.isDirectory) {
+                    throw GradleException("Lucide icon directory not found: $icons.")
+                }
+                icons.listFiles { f -> f.isFile && f.extension.equals("svg", true) }
+                    ?.sortedBy { it.name }
+                    ?.forEach { svg -> copySvg(svg, pascal(svg.nameWithoutExtension)) }
+            }
+            "heroicons" -> {
+                HEROICON_SOURCES.forEach { (path, suffix) ->
+                    val dir = File(packageDir, path)
+                    if (!dir.isDirectory) {
+                        throw GradleException("Heroicons directory not found: $dir.")
+                    }
+                    dir.listFiles { f -> f.isFile && f.extension.equals("svg", true) }
+                        ?.sortedBy { it.name }
+                        ?.forEach { svg -> copySvg(svg, pascal(svg.nameWithoutExtension) + suffix) }
+                }
+            }
+            else -> throw GradleException("Unknown extra icon pack '${extra.pack}'.")
         }
     }
 
@@ -122,7 +227,7 @@ abstract class SyncIconSourcesTask : DefaultTask() {
                 if (name.firstOrNull()?.isDigit() == true) name = "Remix$name"
                 var unique = name
                 var index = 2
-                while (!usedNames.add(unique)) {
+                while (!usedNames.add(unique.lowercase(Locale.ROOT))) {
                     unique = "$name${index++}"
                 }
                 svg.copyTo(File(target, "$unique.svg"), overwrite = true)
@@ -147,13 +252,18 @@ abstract class SyncIconSourcesTask : DefaultTask() {
         versions: Map<String, String>,
         remix: String?,
     ) {
+        val specs = packs.map { "@sicons/$it@${versions.getValue(it)}" } +
+            listOfNotNull(remix?.let { "remixicon@$it" })
+        installSpecsWithBun(cacheDir, specs)
+    }
+
+    private fun installSpecsWithBun(cacheDir: File, specs: List<String>) {
+        if (specs.isEmpty()) return
         val bun = findBun() ?: throw GradleException(
             "'bun' is required to download the icon packages, but it was not found " +
                 "on PATH or in the usual install locations. Install bun (https://bun.sh), " +
                 "or populate ${File(cacheDir, "node_modules")} manually."
         )
-        val specs = packs.map { "@sicons/$it@${versions.getValue(it)}" } +
-            listOfNotNull(remix?.let { "remixicon@$it" })
         val command = listOf(bun, "add") + specs
         logger.lifecycle("Downloading icon packages with bun: ${specs.joinToString()}")
         val process = ProcessBuilder(command)
@@ -174,6 +284,16 @@ abstract class SyncIconSourcesTask : DefaultTask() {
      * the environment of the client that started them, which may lack a user
      * shell PATH.
      */
+    private companion object {
+        val PHOSPHOR_STYLES = listOf("regular", "fill", "duotone", "thin", "bold", "light")
+        val HEROICON_SOURCES = listOf(
+            "24/outline" to "Outline",
+            "24/solid" to "Solid",
+            "20/solid" to "20Solid",
+            "16/solid" to "16Solid",
+        )
+    }
+
     private fun findBun(): String? {
         val pathLookup = System.getenv("PATH").orEmpty()
             .split(File.pathSeparator)
